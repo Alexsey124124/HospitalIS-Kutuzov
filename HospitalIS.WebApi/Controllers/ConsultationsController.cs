@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Consultations;
+using HospitalIS.Application.DTOs.Consultations;
 using HospitalIS.Application.Services.Consultations;
 using HospitalIS.Domain.Enums;
 using HospitalIS.WebApi.Models;
@@ -115,7 +115,7 @@ public class ConsultationsController : Controller
         ViewBag.Appointments = await _service.GetFreeAppointmentsAsync(User.IsDoctor() ? User.UserId() : null);
         ViewBag.Diagnoses = await _service.GetDiagnosisOptionsAsync();
         ViewBag.Statuses = new SelectList(
-            Enum.GetValues<ConsultationStatus>().Select(s => new { Value = (int)s, Text = EnumDisplay.Text(s) }),
+            Enum.GetValues<ConsultationStatus>().Where(s => currentStatus == (int)ConsultationStatus.Scheduled || (int)s == currentStatus).Select(s => new { Value = (int)s, Text = EnumDisplay.Text(s) }),
             "Value", "Text", currentStatus);
     }
 }

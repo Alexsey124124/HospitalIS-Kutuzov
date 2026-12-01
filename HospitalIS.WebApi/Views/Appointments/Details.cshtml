@@ -1,4 +1,4 @@
-﻿@model HospitalIS.Application.DTOs.Appointments.AppointmentDto
+@model HospitalIS.Application.DTOs.Appointments.AppointmentDto
 @{
     ViewData["Title"] = "Запись на приём"; var st = (AppointmentStatus)Model.Status;
 }
@@ -14,6 +14,8 @@
     </table>
 </div>
 
+@if ((User.IsAdmin() || User.IsDoctor()) && (st == AppointmentStatus.New || st == AppointmentStatus.Confirmed))
+{
 <div class="card status-card" style="max-width:720px;margin-top:18px">
     <h3>Изменить статус</h3>
     <form method="post" action="/Appointments/ChangeStatus" class="inline-form">
@@ -23,7 +25,8 @@
     </form>
 </div>
 
+}
 <div class="form-actions">
-    <a href="/Appointments/DeleteConfirm/@Model.Id" class="btn btn-del"><svg class="ic"><use href="#i-trash" /></svg> Удалить запись</a>
+    @if (User.IsAdmin()) { <a href="/Appointments/DeleteConfirm/@Model.Id" class="btn btn-del"><svg class="ic"><use href="#i-trash" /></svg> Удалить запись</a> }
     <a href="/Appointments" class="btn btn-ghost"><svg class="ic"><use href="#i-back" /></svg> Назад к списку</a>
 </div>

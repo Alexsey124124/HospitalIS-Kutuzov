@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Appointments;
+using HospitalIS.Application.DTOs.Appointments;
 using HospitalIS.Application.DTOs.Consultations;
 using HospitalIS.Domain.Enums;
 using HospitalIS.Infrastructure.Repositories;
@@ -75,7 +75,7 @@ public class ConsultationService : IConsultationService
         var list = await _appointments.GetAllAsync();
 
         return list
-            .Where(a => !used.Contains(a.Id))
+            .Where(a => !used.Contains(a.Id) && a.Status == AppointmentStatus.Confirmed)
             .Where(a => doctorId == null || a.DoctorId == doctorId)
             .OrderBy(a => a.AppointmentDateTime)
             .Select(a =>
@@ -106,6 +106,7 @@ public class ConsultationService : IConsultationService
     {
         var appointment = await _appointments.GetByIdAsync(dto.AppointmentId)
             ?? throw new Exception("Запись на приём не найдена");
+        if (appointment.Status != AppointmentStatus.Confirmed) throw new Exception("Сначала подтвердите запись");
         if (actorDoctorId != null && appointment.DoctorId != actorDoctorId)
             throw new Exception("Консультацию можно создать только по своему приёму");
         if ((await _consultations.FindAsync(c => c.AppointmentRequestId == dto.AppointmentId)).Any())
@@ -124,7 +125,7 @@ public class ConsultationService : IConsultationService
             DoctorId = appointment.DoctorId,
             DiagnosisId = dto.DiagnosisId,
             StartDateTime = dto.StartDateTime,
-            Status = Enum.GetValues<ConsultationStatus>()[0]
+            Status = ConsultationStatus.Scheduled
         };
         await _consultations.AddAsync(entity);
         await _consultations.SaveChangesAsync();
@@ -140,6 +141,21 @@ public class ConsultationService : IConsultationService
         if (dto.DiagnosisId != null && await _diagnoses.GetByIdAsync(dto.DiagnosisId.Value) == null)
             throw new Exception("Диагноз не найден");
 
+        var appointment = await _appointments.GetByIdAsync(c.AppointmentRequestId) ?? throw new Exception("Запись не найдена");
+        var next = (ConsultationStatus)dto.Status;
+        if (c.Status != ConsultationStatus.Scheduled && c.Status != next)
+            throw new Exception("Нельзя изменить итоговый статус консультации");
+        if (appointment.Status != AppointmentStatus.Confirmed &&
+            !(appointment.Status == AppointmentStatus.Completed && c.Status == ConsultationStatus.Completed && next == ConsultationStatus.Completed) &&
+            !(appointment.Status == AppointmentStatus.Cancelled && next == ConsultationStatus.NoShow))
+            throw new Exception("Статус записи не позволяет изменить консультацию");
+        if (next == ConsultationStatus.Completed && (dto.DiagnosisId == null || string.IsNullOrWhiteSpace(dto.TreatmentText)))
+            throw new Exception("Для завершения укажите диагноз и лечение");
+        if (next == ConsultationStatus.Completed || next == ConsultationStatus.NoShow)
+        {
+            appointment.Status = next == ConsultationStatus.Completed ? AppointmentStatus.Completed : AppointmentStatus.Cancelled;
+            await _appointments.UpdateAsync(appointment);
+        }
         c.DiagnosisId = dto.DiagnosisId;
         c.Status = (ConsultationStatus)dto.Status;
         await _consultations.UpdateAsync(c);

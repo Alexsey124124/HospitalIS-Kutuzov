@@ -102,7 +102,12 @@ public class AppointmentService : IAppointmentService
             throw new Exception("Недопустимый статус");
         var a = await _appointments.GetByIdAsync(id)
             ?? throw new Exception("Запись не найдена");
-        a.Status = (AppointmentStatus)status;
+        var next = (AppointmentStatus)status;
+        if (a.Status == next) return;
+        if (!((a.Status == AppointmentStatus.New && next == AppointmentStatus.Confirmed) ||
+              ((a.Status == AppointmentStatus.New || a.Status == AppointmentStatus.Confirmed) && next == AppointmentStatus.Cancelled)))
+            throw new Exception("Недопустимый переход статуса. Завершите приём через консультацию");
+        a.Status = next;
         await _appointments.UpdateAsync(a);
         await _appointments.SaveChangesAsync();
     }

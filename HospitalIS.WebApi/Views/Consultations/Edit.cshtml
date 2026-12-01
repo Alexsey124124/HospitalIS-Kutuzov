@@ -1,4 +1,4 @@
-﻿@model HospitalIS.Application.DTOs.Consultations.ConsultationDto
+@model HospitalIS.Application.DTOs.Consultations.ConsultationDto
 @{
     ViewData["Title"] = "Консультация №" + Model.Id;
     var diagnoses = (IEnumerable<HospitalIS.Application.DTOs.Consultations.DiagnosisOption>)ViewBag.Diagnoses;
@@ -29,7 +29,7 @@
         <div class="field span2">
             <label>Лечение / назначения (медицинская запись)</label>
             <textarea name="TreatmentText" rows="5" placeholder="Назначения, рекомендации, препараты…">@Model.TreatmentText</textarea>
-            <span class="text-danger">Оставьте пустым, чтобы удалить медзапись.</span>
+            <span class="text-danger">Для завершения консультации необходимо указать диагноз и лечение.</span>
         </div>
     </div>
     <div class="form-actions">

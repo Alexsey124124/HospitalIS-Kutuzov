@@ -134,6 +134,8 @@ public class AppointmentsController : Controller
     }
 
     private static SelectList StatusList(int current) => new(
-        Enum.GetValues<AppointmentStatus>().Select(s => new { Value = (int)s, Text = EnumDisplay.Text(s) }),
+        Enum.GetValues<AppointmentStatus>().Where(s => s == (AppointmentStatus)current ||
+            (current == (int)AppointmentStatus.New && s == AppointmentStatus.Confirmed) ||
+            ((current == (int)AppointmentStatus.New || current == (int)AppointmentStatus.Confirmed) && s == AppointmentStatus.Cancelled)).Select(s => new { Value = (int)s, Text = EnumDisplay.Text(s) }),
         "Value", "Text", current);
 }
