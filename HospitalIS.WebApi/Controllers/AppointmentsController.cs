@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Appointments;
+using HospitalIS.Application.DTOs.Appointments;
 using HospitalIS.Application.Services.Appointments;
 using HospitalIS.Application.Services.Doctor;
 using HospitalIS.Application.Services.Patients;
@@ -102,6 +102,19 @@ public class AppointmentsController : Controller
         await _service.DeleteAsync(id);
         TempData["Success"] = "Запись удалена";
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Patient,Administrator")]
+    public async Task<IActionResult> Slots(long doctorId, DateTime date)
+    {
+        var slots = new List<string>();
+        if (date.Date < DateTime.Today || date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || await _doctors.GetByIdAsync(doctorId) == null) return Json(slots);
+        var booked = await _service.GetByDoctorAsync(doctorId);
+        for (var t = date.Date.AddHours(9); t < date.Date.AddHours(17); t = t.AddMinutes(30))
+            if (t > DateTime.Now && !booked.Any(a => a.Status != (int)AppointmentStatus.Cancelled && Math.Abs((a.AppointmentDateTime - t).TotalMinutes) < 30))
+                slots.Add(t.ToString("yyyy-MM-ddTHH:mm"));
+        return Json(slots);
     }
 
     private bool CanView(AppointmentDto a)

@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Appointments;
+using HospitalIS.Application.DTOs.Appointments;
 using HospitalIS.Domain.Enums;
 using HospitalIS.Infrastructure.Repositories;
 using AppointmentEntity = HospitalIS.Domain.Entities.AppointmentRequest;
@@ -62,7 +62,15 @@ public class AppointmentService : IAppointmentService
         if (dto.AppointmentDateTime <= DateTime.Now)
             throw new Exception("Дата приёма должна быть в будущем");
 
-        var firstStatus = Enum.GetValues<AppointmentStatus>().First();
+        if (!doctor.IsActive) throw new Exception("Врач не принимает пациентов");
+        var time = dto.AppointmentDateTime;
+        if (time.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || time.Hour < 9 || time.Hour >= 17 || time.Minute % 30 != 0 || time.Second != 0)
+            throw new Exception("Выберите рабочий день и время с 09:00 до 16:30 с шагом 30 минут");
+        var from = time.AddMinutes(-30);
+        var to = time.AddMinutes(30);
+        if ((await _appointments.FindAsync(a => (a.DoctorId == dto.DoctorId || a.PatientId == dto.PatientId) && a.Status != AppointmentStatus.Cancelled && a.AppointmentDateTime > from && a.AppointmentDateTime < to)).Any())
+            throw new Exception("Это время уже занято");
+        var firstStatus = AppointmentStatus.New;
         var entity = new AppointmentEntity
         {
             PatientId = dto.PatientId,

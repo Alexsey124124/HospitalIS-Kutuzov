@@ -1,10 +1,10 @@
-﻿@model HospitalIS.Application.DTOs.Appointments.CreateAppointmentDto
+@model HospitalIS.Application.DTOs.Appointments.CreateAppointmentDto
 @{
     ViewData["Title"] = "Новая запись";
 }
 
 <h2><svg class="ic"><use href="#i-plus" /></svg> Записать на приём</h2>
-<form method="post" asp-controller="Appointments" asp-action="Create">
+<form method="post" asp-antiforgery="true" asp-controller="Appointments" asp-action="Create">
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="form-grid">
         @if (User.IsPatient())
@@ -42,7 +42,8 @@
         </div>
         <div class="field span2">
             <label asp-for="AppointmentDateTime">Дата и время приёма</label>
-            <input asp-for="AppointmentDateTime" type="datetime-local" />
+            <input id="slotDate" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+            <select asp-for="AppointmentDateTime" id="slotTime" required><option value="">Выберите врача и дату</option></select>
             <span asp-validation-for="AppointmentDateTime" class="text-danger"></span>
         </div>
     </div>
@@ -51,3 +52,23 @@
         <a href="/Appointments" class="btn btn-ghost"><svg class="ic"><use href="#i-back" /></svg> Отмена</a>
     </div>
 </form>
+<script>
+(() => {
+ const doctor = document.getElementById('DoctorId'), date = document.getElementById('slotDate'), time = document.getElementById('slotTime');
+ let version = 0;
+ async function load() {
+  const current = ++version;
+  time.replaceChildren(new Option('Загрузка…', ''));
+  if (!doctor.value || doctor.value === '0' || !date.value) { time.replaceChildren(new Option('Выберите врача и дату', '')); return; }
+  try {
+   const response = await fetch('/Appointments/Slots?' + new URLSearchParams({doctorId:doctor.value,date:date.value}));
+   if (!response.ok) throw Error();
+   const slots = await response.json();
+   if (current !== version) return;
+   time.replaceChildren(new Option(slots.length ? 'Выберите время' : 'Нет свободных окон', ''));
+   for (const slot of slots) time.add(new Option(slot.slice(11), slot));
+  } catch { if (current === version) time.replaceChildren(new Option('Не удалось загрузить время', '')); }
+ }
+ doctor.addEventListener('change', load); date.addEventListener('change', load); load();
+})();
+</script>
