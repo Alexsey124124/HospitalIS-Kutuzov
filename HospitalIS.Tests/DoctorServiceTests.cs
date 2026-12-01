@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Doctor;
+using HospitalIS.Application.DTOs.Doctor;
 using HospitalIS.Application.Services.Doctor;
 using HospitalIS.Domain.Entities;
 using HospitalIS.Infrastructure.Repositories;
@@ -17,7 +17,9 @@ public class DoctorServiceTests
     {
         _doctorRepoMock = new Mock<IRepository<HospitalIS.Domain.Entities.Doctor>>();
         _specRepoMock = new Mock<IRepository<HospitalIS.Domain.Entities.Specialization>>();
-        _service = new DoctorService(_doctorRepoMock.Object, _specRepoMock.Object);
+        var users = new Mock<IRepository<User>>();
+        users.Setup(r => r.FindAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>())).ReturnsAsync(Array.Empty<User>());
+        _service = new DoctorService(_doctorRepoMock.Object, _specRepoMock.Object, users.Object);
     }
 
     [Fact]
@@ -29,7 +31,7 @@ public class DoctorServiceTests
             new Doctor { Id = 1, FirstName = "Иван", LastName = "Иванов", SpecializationId = 1 },
             new Doctor { Id = 2, FirstName = "Петр", LastName = "Петров", SpecializationId = 1 }
         };
-        _doctorRepoMock.Setup(r => r.FindAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Doctor, bool>>>())).ReturnsAsync(doctors);
+        _doctorRepoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(doctors);
         _specRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Specialization { Id = 1, Name = "Терапевт" });
 
         
@@ -51,7 +53,7 @@ public class DoctorServiceTests
     [Fact]
     public async Task CreateAsync_WithValidData_ReturnsCreatedDoctor()
     {
-        var dto = new CreateDoctorDto { FirstName = "Анна", LastName = "Смирнова", SpecializationId = 1, OfficeNumber = "101" };
+        var dto = new CreateDoctorDto { Login = "anna", Password = "test-password", FirstName = "Анна", LastName = "Смирнова", SpecializationId = 1, OfficeNumber = "101" };
         _specRepoMock.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Specialization { Id = 1, Name = "Терапевт" });
         _doctorRepoMock.Setup(r => r.AddAsync(It.IsAny<Doctor>())).Returns(Task.CompletedTask);
         _doctorRepoMock.Setup(r => r.SaveChangesAsync()).Returns(Task.CompletedTask);

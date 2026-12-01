@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HospitalIS.Application.DTOs.Auth;
 
@@ -19,7 +19,7 @@ public class RegisterDto
     public string Login { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Придумайте пароль")]
-    [MinLength(6, ErrorMessage = "Пароль минимум 6 символов")]
+    [MinLength(8, ErrorMessage = "Пароль минимум 8 символов")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 

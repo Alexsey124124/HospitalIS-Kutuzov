@@ -1,4 +1,4 @@
-﻿using HospitalIS.Domain.Entities;
+using HospitalIS.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalIS.Infrastructure.Data;
@@ -47,6 +47,7 @@ public static class DbSeeder
     public static async Task SeedAsync(HospitalDbContext context)
     {
         await context.Database.EnsureCreatedAsync();
+        await DatabaseIndexUpgrade.ApplyAsync(context);
 
         var specs = await context.Specializations.ToListAsync();
         if (specs.Count == 0)

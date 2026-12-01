@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using HospitalIS.Application.DTOs.Doctor;
 using HospitalIS.Application.Services.Doctor;
 using HospitalIS.Application.Services.Specializations;
@@ -120,38 +120,10 @@ public class DoctorsController : Controller
         return await RemoveRange(ids);
     }
 
-    [HttpPost]
-    [Authorize(Roles = "Administrator")]
-    public async Task<IActionResult> Restore(string payload)
-    {
-        var list = JsonSerializer.Deserialize<List<CreateDoctorDto>>(payload ?? "[]") ?? new();
-        foreach (var dto in list) await _doctorService.CreateAsync(dto);
-        TempData["Success"] = $"Восстановлено записей: {list.Count}";
-        return RedirectToAction(nameof(Index));
-    }
-
     private async Task<IActionResult> RemoveRange(long[] ids)
     {
-        var captured = new List<CreateDoctorDto>();
-        foreach (var id in ids)
-        {
-            var d = await _doctorService.GetByIdAsync(id);
-            if (d == null) continue;
-            captured.Add(new CreateDoctorDto
-            {
-                FirstName = d.FirstName,
-                LastName = d.LastName,
-                MiddleName = d.MiddleName,
-                OfficeNumber = d.OfficeNumber,
-                SpecializationId = d.SpecializationId
-            });
-            await _doctorService.DeleteAsync(id);
-        }
-        if (captured.Count > 0)
-        {
-            TempData["UndoDoctors"] = JsonSerializer.Serialize(captured);
-            TempData["Success"] = $"Удалено записей: {captured.Count}";
-        }
+        foreach (var id in ids) await _doctorService.DeleteAsync(id);
+        TempData["Success"] = "Выбранные записи удалены";
         return RedirectToAction(nameof(Index));
     }
 }

@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Auth;
+using HospitalIS.Application.DTOs.Auth;
 using HospitalIS.Infrastructure.Repositories;
 using UserEntity = HospitalIS.Domain.Entities.User;
 using PatientEntity = HospitalIS.Domain.Entities.Patient;
@@ -29,32 +29,20 @@ public class AuthService : IAuthService
         if ((await _users.FindAsync(u => u.Login == login)).Any())
             throw new Exception("Этот логин уже занят");
 
-        if (dto.Role != "Patient" && dto.Role != "Doctor")
+        if (dto.Role != "Patient")
             throw new Exception("Недопустимая роль");
 
-        UserEntity user;
-        if (dto.Role == "Doctor")
+        if (login.Length < 3 || dto.Password.Length < 8)
+            throw new Exception("Логин от 3 символов, пароль от 8 символов");
+        if (dto.BirthDate is null || dto.BirthDate.Value.Date > DateTime.Today)
+            throw new Exception("Укажите корректную дату рождения");
+        if (string.IsNullOrWhiteSpace(dto.PolicyNumber)) throw new Exception("Укажите номер полиса");
+        UserEntity user = new PatientEntity
         {
-            if (dto.SpecializationId is null or <= 0) throw new Exception("Выберите специальность");
-            if (string.IsNullOrWhiteSpace(dto.OfficeNumber)) throw new Exception("Укажите кабинет");
-            user = new DoctorEntity
-            {
-                SpecializationId = dto.SpecializationId.Value,
-                OfficeNumber = dto.OfficeNumber!
-            };
-        }
-        else
-        {
-            if (dto.BirthDate is null) throw new Exception("Укажите дату рождения");
-            if (string.IsNullOrWhiteSpace(dto.PolicyNumber)) throw new Exception("Укажите номер полиса");
-            user = new PatientEntity
-            {
-                BirthDate = dto.BirthDate.Value,
-                PolicyNumber = dto.PolicyNumber!,
-                Email = dto.Email ?? ""
-            };
-        }
-
+            BirthDate = dto.BirthDate.Value,
+            PolicyNumber = dto.PolicyNumber!,
+            Email = dto.Email ?? ""
+        };
         user.Login = login;
         user.PasswordHash = _hasher.Hash(dto.Password);
         user.Role = dto.Role;

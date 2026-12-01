@@ -1,4 +1,4 @@
-﻿using HospitalIS.Domain.Entities;
+using HospitalIS.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalIS.Infrastructure.Data;
@@ -44,8 +44,8 @@ public class HospitalDbContext : DbContext
 
         modelBuilder.Entity<Consultation>()
             .HasOne(c => c.AppointmentRequest)
-            .WithMany()
-            .HasForeignKey(c => c.AppointmentRequestId);
+            .WithOne()
+            .HasForeignKey<Consultation>(c => c.AppointmentRequestId);
 
         modelBuilder.Entity<Consultation>()
             .HasOne(c => c.Patient)
@@ -82,6 +82,11 @@ public class HospitalDbContext : DbContext
             .WithMany(d => d.DispensaryRecords)
             .HasForeignKey(d => d.DiagnosisId);
 
+        modelBuilder.Entity<User>().HasIndex(u => u.Login).IsUnique();
+        modelBuilder.Entity<Diagnosis>().HasIndex(d => d.MKBCode).IsUnique();
+        modelBuilder.Entity<Consultation>().HasIndex(c => c.AppointmentRequestId).IsUnique();
+        modelBuilder.Entity<AppointmentRequest>().HasIndex(a => new { a.DoctorId, a.AppointmentDateTime }).IsUnique().HasFilter("Status <> 3");
+        modelBuilder.Entity<AppointmentRequest>().HasIndex(a => new { a.PatientId, a.AppointmentDateTime }).IsUnique().HasFilter("Status <> 3");
         base.OnModelCreating(modelBuilder);
     }
 }

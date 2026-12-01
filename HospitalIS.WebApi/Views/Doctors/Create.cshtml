@@ -1,10 +1,12 @@
-﻿@model HospitalIS.Application.DTOs.Doctor.CreateDoctorDto
+@model HospitalIS.Application.DTOs.Doctor.CreateDoctorDto
 @{
     ViewData["Title"] = "Новый врач"; var specs = (IEnumerable<SpecializationDto>)ViewBag.Specializations;
 }
 
 <h2>Добавить врача</h2>
-<form method="post">
+<form method="post" asp-antiforgery="true">
+    <div class="field"><label>Логин врача</label><input asp-for="Login" required /></div>
+    <div class="field"><label>Пароль врача</label><input asp-for="Password" type="password" required minlength="8" autocomplete="new-password" /></div>
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="field"><label>Фамилия</label><input asp-for="LastName" /><span asp-validation-for="LastName" class="text-danger"></span></div>
     <div class="field"><label>Имя</label><input asp-for="FirstName" /><span asp-validation-for="FirstName" class="text-danger"></span></div>

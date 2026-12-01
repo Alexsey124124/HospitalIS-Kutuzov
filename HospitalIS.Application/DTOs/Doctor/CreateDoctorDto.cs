@@ -1,9 +1,12 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HospitalIS.Application.DTOs.Doctor;
 
 public class CreateDoctorDto
 {
+    public string? Login { get; set; }
+    [DataType(DataType.Password)]
+    public string? Password { get; set; }
     [Required(ErrorMessage = "Укажите фамилию")]
     public string LastName { get; set; } = string.Empty;
     [Required(ErrorMessage = "Укажите имя")]

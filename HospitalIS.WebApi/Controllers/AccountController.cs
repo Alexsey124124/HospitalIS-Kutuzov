@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using HospitalIS.Application.DTOs.Auth;
 using HospitalIS.Application.Services.Auth;
 using HospitalIS.Application.Services.Specializations;
@@ -29,6 +29,7 @@ public class AccountController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginDto dto, string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;

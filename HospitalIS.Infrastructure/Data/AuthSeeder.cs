@@ -1,4 +1,4 @@
-﻿using HospitalIS.Domain.Entities;
+using HospitalIS.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalIS.Infrastructure.Data;
@@ -25,17 +25,13 @@ public static class AuthSeeder
             });
             Console.WriteLine(" AuthSeeder: админ СОЗДАН (admin / admin123)");
         }
-        else
-        {
-            admin.PasswordHash = hash("admin123");
-            admin.IsActive = true;
-            Console.WriteLine(" AuthSeeder: пароль админа СБРОШЕН на admin123");
-        }
+
 
         
         var users = await context.Users.ToListAsync();
+        var demoLogins = new HashSet<string> { "ivanov", "smirnova", "kuznetsov", "volkova", "morozov", "lebedeva", "petrov", "sidorova", "sokolov", "egorova", "nikitin", "orlova" };
         var fixedCount = 0;
-        foreach (var u in users.Where(u => u.Login != "admin" && !u.PasswordHash.StartsWith("PBKDF2$")))
+        foreach (var u in users.Where(u => demoLogins.Contains(u.Login) && u.PasswordHash == "changeme"))
         {
             u.PasswordHash = hash("password123");
             fixedCount++;

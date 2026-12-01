@@ -1,4 +1,4 @@
-﻿using HospitalIS.Application.DTOs.Doctor;
+using HospitalIS.Application.DTOs.Doctor;
 using HospitalIS.Infrastructure.Repositories;
 using DoctorEntity = HospitalIS.Domain.Entities.Doctor;
 using SpecializationEntity = HospitalIS.Domain.Entities.Specialization;
@@ -8,13 +8,16 @@ namespace HospitalIS.Application.Services.Doctor;
 public class DoctorService : IDoctorService
 {
     private readonly IRepository<DoctorEntity> _doctorRepository;
+    private readonly IRepository<HospitalIS.Domain.Entities.User> _users;
     private readonly IRepository<SpecializationEntity> _specializationRepository;
 
     public DoctorService(
         IRepository<DoctorEntity> doctorRepository,
-        IRepository<SpecializationEntity> specializationRepository)
+        IRepository<SpecializationEntity> specializationRepository,
+        IRepository<HospitalIS.Domain.Entities.User> users)
     {
         _doctorRepository = doctorRepository;
+        _users = users;
         _specializationRepository = specializationRepository;
     }
 
@@ -61,6 +64,11 @@ public class DoctorService : IDoctorService
         var spec = await _specializationRepository.GetByIdAsync(dto.SpecializationId);
         if (spec == null) throw new Exception("Специальность не найдена");
 
+        if (string.IsNullOrWhiteSpace(dto.Login) || dto.Login.Trim().Length < 3 || string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length < 8)
+            throw new Exception("Укажите логин (от 3 символов) и пароль (от 8 символов)");
+        var login = dto.Login.Trim().ToLowerInvariant();
+        if ((await _users.FindAsync(u => u.Login.ToLower() == login)).Any())
+            throw new Exception("Этот логин уже занят");
         var newDoctor = new DoctorEntity
         {
             FirstName = dto.FirstName,
@@ -68,8 +76,8 @@ public class DoctorService : IDoctorService
             MiddleName = dto.MiddleName,
             SpecializationId = dto.SpecializationId,
             OfficeNumber = dto.OfficeNumber,
-            Login = dto.LastName + Guid.NewGuid().ToString("N").Substring(0, 6),
-            PasswordHash = "changeme",
+            Login = login,
+            PasswordHash = new HospitalIS.Application.Services.Auth.PasswordHasher().Hash(dto.Password),
             Role = "Doctor",
             IsActive = true,
             RegistrationDate = DateTime.Now,
