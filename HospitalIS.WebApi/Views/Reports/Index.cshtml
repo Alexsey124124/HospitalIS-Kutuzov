@@ -1,0 +1,39 @@
+@model HospitalIS.Application.DTOs.Reports.DispensaryReport
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{ ViewData["Title"] = "Отчёт по диспансерному учёту"; }
+<h2><svg class="ic"><use href="#i-chart" /></svg> Отчёт по диспансерному учёту</h2>
+<p>Период определяется датой постановки на учёт. Статус отражает текущее состояние записи.</p>
+<form method="get" asp-action="Index">
+    <div asp-validation-summary="All"></div>
+    <div class="form-grid">
+        <div class="field"><label asp-for="From">Дата с</label><input asp-for="From" type="date" asp-format="{0:yyyy-MM-dd}" /></div>
+        <div class="field"><label asp-for="To">Дата по</label><input asp-for="To" type="date" asp-format="{0:yyyy-MM-dd}" /></div>
+        <div class="field"><label asp-for="DoctorId">Врач</label><select asp-for="DoctorId" asp-items="@(new SelectList(Model.Doctors, "Id", "Label"))"><option value="">Все врачи</option></select></div>
+        <div class="field"><label asp-for="DiagnosisId">Диагноз</label><select asp-for="DiagnosisId" asp-items="@(new SelectList(Model.Diagnoses, "Id", "Label"))"><option value="">Все диагнозы</option></select></div>
+        <div class="field"><label asp-for="Status">Статус</label><select asp-for="Status" asp-items="@(new SelectList(DispensaryStatuses.All))"><option value="">Все статусы</option></select></div>
+    </div>
+    <button class="btn btn-add" type="submit">Сформировать</button>
+    <button class="btn btn-view" type="submit" name="export" value="true">Экспорт CSV</button>
+    <a class="btn btn-view" asp-action="Index">Сбросить</a>
+</form>
+@if (ViewData.ModelState.IsValid)
+{
+    <p><strong>Записей:</strong> @Model.Records.Count · <strong>Уникальных пациентов:</strong> @Model.Patients · <strong>Под наблюдением:</strong> @Model.ActivePatients</p>
+    @if (Model.Records.Count == 0)
+    {
+        <div class="empty">За выбранный период записей не найдено.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>Диагноз (МКБ-10)</th><th>Статус</th><th>Записей</th><th>Уникальных пациентов</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr><td>@row.Diagnosis</td><td>@row.Status</td><td>@row.Records</td><td>@row.Patients</td></tr>
+            }
+            </tbody>
+        </table></div>
+        <p>Один пациент может входить в несколько групп, поэтому сумма по группам может превышать общее число пациентов.</p>
+    }
+}

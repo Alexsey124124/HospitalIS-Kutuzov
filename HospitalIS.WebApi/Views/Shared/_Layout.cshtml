@@ -1,4 +1,4 @@
-﻿@{
+@{
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var toastMsg = TempData["Success"] as string ?? TempData["Error"] as string;
     var toastKind = TempData["Error"] != null ? "error" : "success";
@@ -57,6 +57,7 @@
         <a href="/Dispensary" class="@(ctrl == "Dispensary" ? "active" : "")">Диспансер</a>
         <a href="/Diagnoses" class="@(ctrl == "Diagnoses" ? "active" : "")">Диагнозы</a>
         <a href="/Specializations" class="@(ctrl == "Specializations" ? "active" : "")">Специальности</a>
+        @if (User.IsAdmin()) { <a href="/Reports" class="@(ctrl == "Reports" ? "active" : "")">Отчёты</a> }
         @if (User.IsPatient())
         {
             <a href="/Patients/Profile">Мой профиль</a>
@@ -67,7 +68,7 @@
             var roleRu = role switch { "Administrator" => "Администратор", "Doctor" => "Врач", "Patient" => "Пациент", _ => role };
             var fullName = User.FindFirst("FullName")?.Value ?? User.Identity.Name;
             <span class="nav-user">👤 @fullName <em>@roleRu</em></span>
-            <form method="post" asp-controller="Account" asp-action="Logout" class="nav-logout">
+            <form method="post" asp-antiforgery="true" asp-controller="Account" asp-action="Logout" class="nav-logout">
                 <button type="submit">Выход</button>
             </form>
         }
@@ -105,7 +106,7 @@
         <div class="modal-card">
             <h3 id="confirmTitle"><svg class="ic"><use href="#i-warn" /></svg> Подтверждение</h3>
             <p id="confirmText"></p>
-            <form id="confirmForm" method="post">
+            <form id="confirmForm" method="post" asp-antiforgery="true">
                 <div id="confirmFields"></div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-ghost" data-close>Отмена</button>
@@ -119,7 +120,7 @@
         <span>@toastMsg</span>
         @if (undoPayload != null)
         {
-            <form method="post" action="@undoAction" style="margin:0">
+            <form method="post" asp-antiforgery="true" action="@undoAction" style="margin:0">
                 <input type="hidden" name="payload" value="@undoPayload" />
                 <button type="submit" class="btn-undo">Отменить</button>
             </form>
