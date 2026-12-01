@@ -50,17 +50,23 @@
 
     <nav class="nav" id="nav">
         <a href="/" class="@(ctrl == "Home" ? "active" : "")">Главная</a>
-        <a href="/Doctors" class="@(ctrl == "Doctors" ? "active" : "")">Врачи</a>
-        <a href="/Patients" class="@(ctrl == "Patients" ? "active" : "")">Пациенты</a>
-        <a href="/Appointments" class="@(ctrl == "Appointments" ? "active" : "")">Записи</a>
-        <a href="/Consultations" class="@(ctrl == "Consultations" ? "active" : "")">Консультации</a>
-        <a href="/Dispensary" class="@(ctrl == "Dispensary" ? "active" : "")">Диспансер</a>
-        <a href="/Diagnoses" class="@(ctrl == "Diagnoses" ? "active" : "")">Диагнозы</a>
-        <a href="/Specializations" class="@(ctrl == "Specializations" ? "active" : "")">Специальности</a>
-        @if (User.IsAdmin()) { <a href="/Reports" class="@(ctrl == "Reports" ? "active" : "")">Отчёты</a> }
-        @if (User.IsPatient())
+        @if (User.Identity?.IsAuthenticated == true)
         {
-            <a href="/Patients/Profile">Мой профиль</a>
+            <a href="/Doctors" class="@(ctrl == "Doctors" ? "active" : "")">Врачи</a>
+            @if (!User.IsPatient())
+            {
+                <a href="/Patients" class="@(ctrl == "Patients" ? "active" : "")">Пациенты</a>
+            }
+            <a href="/Appointments" class="@(ctrl == "Appointments" ? "active" : "")">Записи</a>
+            <a href="/Consultations" class="@(ctrl == "Consultations" ? "active" : "")">Консультации</a>
+            <a href="/Dispensary" class="@(ctrl == "Dispensary" ? "active" : "")">Диспансер</a>
+            @if (!User.IsPatient())
+            {
+                <a href="/Diagnoses" class="@(ctrl == "Diagnoses" ? "active" : "")">Диагнозы</a>
+                <a href="/Specializations" class="@(ctrl == "Specializations" ? "active" : "")">Специальности</a>
+            }
+            @if (User.IsAdmin()) { <a href="/Reports" class="@(ctrl == "Reports" ? "active" : "")">Отчёты</a> }
+            @if (User.IsPatient()) { <a href="/Patients/Profile" class="@(ctrl == "Patients" ? "active" : "")">Мой профиль</a> }
         }
         @if (User.Identity?.IsAuthenticated == true)
         {

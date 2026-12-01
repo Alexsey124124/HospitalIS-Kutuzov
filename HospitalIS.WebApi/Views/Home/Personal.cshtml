@@ -1,0 +1,48 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Личный кабинет";
+    var patient = User.IsPatient();
+}
+<h2>Личный кабинет @(patient ? "пациента" : "врача")</h2>
+<p>Здравствуйте, @(User.FindFirst("FullName")?.Value ?? User.Identity?.Name)!</p>
+<div class="stats">
+    <a class="stat" href="/Appointments"><span class="num">@Model.TodayCount</span><span class="lbl">Приёмы сегодня</span></a>
+    <a class="stat" href="/Appointments"><span class="num">@Model.PendingCount</span><span class="lbl">Новые заявки</span></a>
+    <a class="stat" href="/Appointments"><span class="num">@Model.CompletedCount</span><span class="lbl">Завершённые приёмы</span></a>
+</div>
+<div class="card">
+    <h3>Быстрые действия</h3>
+    <div class="quick">
+        <a class="btn btn-view" href="/Appointments">Все мои записи</a>
+        @if (patient)
+        {
+            <a class="btn btn-add" href="/Appointments/Create">Записаться на приём</a>
+            <a class="btn btn-view" href="/Patients/Profile">Мой профиль</a>
+        }
+        else
+        {
+            <a class="btn btn-view" href="/Consultations">Консультации</a>
+            <a class="btn btn-view" href="/Dispensary">Диспансерный учёт</a>
+        }
+    </div>
+</div>
+<div class="card" style="margin-top:18px">
+    <h3>Ближайшие приёмы</h3>
+    @if (Model.Upcoming.Count == 0)
+    {
+        <div class="empty">Предстоящих приёмов нет.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table>
+            <thead><tr><th>@(patient ? "Врач" : "Пациент")</th><th>Дата и время</th><th>Статус</th><th>Действия</th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Upcoming)
+            {
+                var status = (AppointmentStatus)a.Status;
+                <tr><td>@(patient ? a.DoctorName : a.PatientName)</td><td>@a.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")</td><td><span class="status status-@EnumDisplay.Css(status)">@EnumDisplay.Text(status)</span></td><td><a class="btn btn-view btn-sm" href="/Appointments/Details/@a.Id">Открыть</a></td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>

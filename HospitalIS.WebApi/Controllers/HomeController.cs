@@ -1,4 +1,6 @@
-﻿using HospitalIS.Infrastructure.Data;
+using HospitalIS.Infrastructure.Data;
+using HospitalIS.Application.Services.Appointments;
+using HospitalIS.Domain.Enums;
 using HospitalIS.WebApi.Models;  
 using HospitalIS.WebApi.Security;
 using Microsoft.AspNetCore.Mvc;
@@ -14,11 +16,31 @@ public class HomeController : Controller
     };
 
     private readonly HospitalDbContext _db;
-    public HomeController(HospitalDbContext db) => _db = db;
+    private readonly IAppointmentService _appointments;
+    public HomeController(HospitalDbContext db, IAppointmentService appointments)
+    {
+        _db = db;
+        _appointments = appointments;
+    }
 
     public async Task<IActionResult> Index()
     {
-        if (User.IsPatient()) return RedirectToAction("Index", "Appointments");
+        if (User.IsPatient() || User.IsDoctor())
+        {
+            var records = (User.IsPatient()
+                ? await _appointments.GetByPatientAsync(User.UserId())
+                : await _appointments.GetByDoctorAsync(User.UserId())).ToList();
+            var active = records.Where(a => a.Status == (int)AppointmentStatus.New || a.Status == (int)AppointmentStatus.Confirmed).ToList();
+            var now = DateTime.Now;
+            return View("Personal", new DashboardViewModel
+            {
+                PendingCount = active.Count(a => a.Status == (int)AppointmentStatus.New),
+                TodayCount = active.Count(a => a.AppointmentDateTime.Date == now.Date),
+                CompletedCount = records.Count(a => a.Status == (int)AppointmentStatus.Completed),
+                Upcoming = active.Where(a => a.AppointmentDateTime >= now).OrderBy(a => a.AppointmentDateTime).Take(5).ToList()
+            });
+        }
+        if (!User.IsAdmin()) return Forbid();
 
         var specs = await _db.Specializations.OrderBy(s => s.Id).ToListAsync();
         var grouped = await _db.Doctors

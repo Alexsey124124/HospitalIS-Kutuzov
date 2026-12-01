@@ -1,14 +1,17 @@
-﻿@model IEnumerable<HospitalIS.Application.DTOs.Appointments.AppointmentDto>
+@model IEnumerable<HospitalIS.Application.DTOs.Appointments.AppointmentDto>
 @{
     ViewData["Title"] = "Записи на приём";
 }
 
 <h2><svg class="ic"><use href="#i-list" /></svg> Записи на приём</h2>
+@if (User.IsAdmin() || User.IsPatient())
+{
 <p><a href="/Appointments/Create" class="btn btn-add"><svg class="ic"><use href="#i-plus" /></svg> Новая запись</a></p>
+}
 
 @if (!Model.Any())
 {
-    <div class="empty">Записей пока нет. Создайте первую.</div>
+    <div class="empty">Записей пока нет.</div>
 }
 else
 {
@@ -29,7 +32,10 @@ else
                         <td>
                             <span class="row-actions">
                                 <a href="/Appointments/Details/@a.Id" class="btn btn-view btn-sm" title="Открыть"><svg class="ic"><use href="#i-eye" /></svg></a>
+                                @if (User.IsAdmin())
+                                {
                                 <a href="/Appointments/DeleteConfirm/@a.Id" class="btn btn-del btn-sm" title="Удалить"><svg class="ic"><use href="#i-trash" /></svg></a>
+                                }
                             </span>
                         </td>
                     </tr>

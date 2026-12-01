@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     --petrol-950: #04222b;
     --petrol-900: #07333d;
     --petrol-700: #0b4a58;
@@ -1296,3 +1296,9 @@ input[type="checkbox"] {
 .nav-logout { margin: 0; }
 .nav-logout button { border: none; cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 600; color: #ffd7dc; background: rgba(224,52,74,.25); padding: 8px 14px; border-radius: 999px; }
 .nav-logout button:hover { background: rgba(224,52,74,.5); color: #fff; }
+/* Dashboard and keyboard accessibility */
+body[data-page="Home"] .stats { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+body[data-page="Home"] .quick { display:flex; flex-wrap:wrap; gap:10px; }
+body[data-page="Home"] .table-wrap { overflow-x:auto; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--teal-600); outline-offset: 3px; }
+@media (max-width: 620px) { body[data-page="Home"] .quick > a { flex: 1 1 100%; } }

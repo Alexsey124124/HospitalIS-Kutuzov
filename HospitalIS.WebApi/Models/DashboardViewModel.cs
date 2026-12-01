@@ -1,7 +1,11 @@
-﻿namespace HospitalIS.WebApi.Models;
+namespace HospitalIS.WebApi.Models;
 
 public class DashboardViewModel
 {
+    public int PendingCount { get; set; }
+    public int TodayCount { get; set; }
+    public int CompletedCount { get; set; }
+    public List<HospitalIS.Application.DTOs.Appointments.AppointmentDto> Upcoming { get; set; } = new();
     public int DoctorsCount { get; set; }
     public int PatientsCount { get; set; }
     public int SpecializationsCount { get; set; }
