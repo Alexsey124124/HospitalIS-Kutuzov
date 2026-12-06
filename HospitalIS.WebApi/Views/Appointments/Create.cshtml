@@ -54,21 +54,53 @@
 </form>
 <script>
 (() => {
- const doctor = document.getElementById('DoctorId'), date = document.getElementById('slotDate'), time = document.getElementById('slotTime');
- let version = 0;
- async function load() {
-  const current = ++version;
-  time.replaceChildren(new Option('Загрузка…', ''));
-  if (!doctor.value || doctor.value === '0' || !date.value) { time.replaceChildren(new Option('Выберите врача и дату', '')); return; }
-  try {
-   const response = await fetch('/Appointments/Slots?' + new URLSearchParams({doctorId:doctor.value,date:date.value}));
-   if (!response.ok) throw Error();
-   const slots = await response.json();
-   if (current !== version) return;
-   time.replaceChildren(new Option(slots.length ? 'Выберите время' : 'Нет свободных окон', ''));
-   for (const slot of slots) time.add(new Option(slot.slice(11), slot));
-  } catch { if (current === version) time.replaceChildren(new Option('Не удалось загрузить время', '')); }
- }
- doctor.addEventListener('change', load); date.addEventListener('change', load); load();
+    const doctor = document.getElementById('DoctorId');
+    const date = document.getElementById('slotDate');
+    const time = document.getElementById('slotTime');
+
+    if (!(doctor instanceof HTMLSelectElement) ||
+        !(date instanceof HTMLInputElement) ||
+        !(time instanceof HTMLSelectElement)) {
+        return;
+    }
+
+    let version = 0;
+    const load = async () => {
+        const current = ++version;
+        const doctorId = doctor.value;
+        const selectedDate = date.value;
+
+        if (!doctorId || doctorId === '0' || !selectedDate) {
+            time.replaceChildren(new Option('Выберите врача и дату', ''));
+            return;
+        }
+
+        time.replaceChildren(new Option('Загрузка…', ''));
+        try {
+            const query = new URLSearchParams({ doctorId, date: selectedDate });
+            const response = await fetch('/Appointments/Slots?' + query);
+            if (!response.ok) throw new Error('Не удалось загрузить время');
+
+            const slots = await response.json();
+            if (current !== version) return;
+
+            if (!Array.isArray(slots) || !slots.every(slot => typeof slot === 'string')) {
+                throw new Error('Некорректный список времени');
+            }
+
+            time.replaceChildren(new Option(slots.length ? 'Выберите время' : 'Нет свободных окон', ''));
+            for (const slot of slots) {
+                time.add(new Option(slot.slice(11), slot));
+            }
+        } catch {
+            if (current === version) {
+                time.replaceChildren(new Option('Не удалось загрузить время', ''));
+            }
+        }
+    };
+
+    doctor.addEventListener('change', load);
+    date.addEventListener('change', load);
+    load();
 })();
 </script>
