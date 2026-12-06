@@ -18,7 +18,7 @@
 {
 <div class="card status-card" style="max-width:720px;margin-top:18px">
     <h3>Изменить статус</h3>
-    <form method="post" action="/Appointments/ChangeStatus" class="inline-form">
+    <form method="post" asp-controller="Appointments" asp-action="ChangeStatus" asp-antiforgery="true" class="inline-form">
         <input type="hidden" name="id" value="@Model.Id" />
         <select name="status" asp-items="ViewBag.Statuses" aria-label="Новый статус"></select>
         <button type="submit" class="btn btn-edit btn-sm"><svg class="ic"><use href="#i-save" /></svg> Применить</button>

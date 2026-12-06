@@ -1,5 +1,6 @@
 ﻿using HospitalIS.Application.DTOs.Dispensary;
 using HospitalIS.Infrastructure.Repositories;
+using HospitalIS.Domain.Enums;
 using DiagnosisEntity = HospitalIS.Domain.Entities.Diagnosis;
 using DispensaryEntity = HospitalIS.Domain.Entities.DispensaryRecord;
 using DoctorEntity = HospitalIS.Domain.Entities.Doctor;
@@ -49,11 +50,7 @@ public class DispensaryService : IDispensaryService
     public async Task<IEnumerable<DispensaryRecordDto>> GetByDoctorAsync(long doctorId) => await Load(null, doctorId);
 
     public async Task<DispensaryRecordDto?> GetByIdAsync(long id)
-    {
-        var r = await _records.GetByIdAsync(id);
-        if (r == null) return null;
-        return (await Load(null, null)).First(x => x.Id == id);
-    }
+        => (await Load(null, null, id)).SingleOrDefault();
 
     public async Task<IEnumerable<IdNameOption>> GetPatientOptionsAsync()
         => (await _patients.GetAllAsync()).OrderBy(p => p.LastName)
@@ -73,14 +70,9 @@ public class DispensaryService : IDispensaryService
         var doctor = await _doctors.GetByIdAsync(dto.DoctorId) ?? throw new Exception("Врач не найден");
         var diagnosis = await _diagnoses.GetByIdAsync(dto.DiagnosisId) ?? throw new Exception("Диагноз не найден");
 
-        if (actorDoctorId != null)
-        {
-            if (dto.DoctorId != actorDoctorId) throw new Exception("Можно поставить на учёт только от своего имени");
-            var hadConsultation = (await _consultations.FindAsync(c =>
-                c.PatientId == dto.PatientId && c.DoctorId == dto.DoctorId)).Any();
-            if (!hadConsultation)
-                throw new Exception("Постановка на учёт возможна только после проведённой консультации с этим пациентом");
-        }
+        if (actorDoctorId.HasValue && dto.DoctorId != actorDoctorId.Value)
+            throw new Exception("Можно поставить на учёт только от своего имени");
+        await RequireCompletedConsultationAsync(dto.PatientId, dto.DoctorId, dto.DiagnosisId);
 
         if (dto.NextVisitDate.Date < dto.StartDate.Date)
             throw new Exception("Дата следующего визита не может быть раньше даты постановки");
@@ -122,12 +114,14 @@ public class DispensaryService : IDispensaryService
         if (dto.NextVisitDate.Date < r.StartDate.Date)
             throw new Exception("Дата следующего визита не может быть раньше даты постановки");
 
+        if (r.DiagnosisId != dto.DiagnosisId)
+            await RequireCompletedConsultationAsync(r.PatientId, r.DoctorId, dto.DiagnosisId);
         r.DiagnosisId = dto.DiagnosisId;
         r.NextVisitDate = dto.NextVisitDate.Date;
         r.Status = dto.Status;
         await _records.UpdateAsync(r);
         await _records.SaveChangesAsync();
-        return (await Load(null, null)).First(x => x.Id == id);
+        return (await Load(null, null, id)).Single();
     }
 
     public async Task DeleteAsync(long id)
@@ -138,16 +132,29 @@ public class DispensaryService : IDispensaryService
         await _records.SaveChangesAsync();
     }
 
-    private async Task<List<DispensaryRecordDto>> Load(long? patientId, long? doctorId)
+    private async Task RequireCompletedConsultationAsync(long patientId, long doctorId, long diagnosisId)
     {
-        var patients = (await _patients.GetAllAsync()).ToDictionary(p => p.Id);
-        var doctors = (await _doctors.GetAllAsync()).ToDictionary(d => d.Id);
-        var diagnoses = (await _diagnoses.GetAllAsync()).ToDictionary(d => d.Id);
+        var consultations = await _consultations.FindAsync(c => c.PatientId == patientId &&
+            c.DoctorId == doctorId && c.DiagnosisId == diagnosisId && c.Status == ConsultationStatus.Completed);
+        if (!consultations.Any())
+            throw new InvalidOperationException("Нужна завершённая консультация этого врача с пациентом по выбранному диагнозу.");
+    }
 
-        var list = await _records.GetAllAsync();
+    private async Task<List<DispensaryRecordDto>> Load(long? patientId, long? doctorId, long? id = null)
+    {
+        var list = (await _records.FindAsync(r =>
+            (id == null || r.Id == id) &&
+            (patientId == null || r.PatientId == patientId) &&
+            (doctorId == null || r.DoctorId == doctorId))).ToList();
+        if (list.Count == 0) return [];
+
+        var patientIds = list.Select(r => r.PatientId).Distinct().ToArray();
+        var doctorIds = list.Select(r => r.DoctorId).Distinct().ToArray();
+        var diagnosisIds = list.Select(r => r.DiagnosisId).Distinct().ToArray();
+        var patients = (await _patients.FindAsync(p => patientIds.Contains(p.Id))).ToDictionary(p => p.Id);
+        var doctors = (await _doctors.FindAsync(d => doctorIds.Contains(d.Id))).ToDictionary(d => d.Id);
+        var diagnoses = (await _diagnoses.FindAsync(d => diagnosisIds.Contains(d.Id))).ToDictionary(d => d.Id);
         return list
-            .Where(r => patientId == null || r.PatientId == patientId)
-            .Where(r => doctorId == null || r.DoctorId == doctorId)
             .OrderByDescending(r => r.StartDate)
             .Select(r =>
             {

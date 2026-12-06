@@ -1,30 +1,19 @@
 ﻿using System.Text.Json;
 using HospitalIS.Application.DTOs.Specializations;
 using HospitalIS.Application.Services.Specializations;
-using HospitalIS.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace HospitalIS.WebApi.Controllers;
 
-public class SpecializationsController : Controller
+public class SpecializationsController(ISpecializationService service) : Controller
 {
-    private readonly ISpecializationService _service;
-    private readonly HospitalDbContext _db;
-
-    public SpecializationsController(ISpecializationService service, HospitalDbContext db)
-    {
-        _service = service;
-        _db = db;
-    }
+    private readonly ISpecializationService _service = service;
 
     // ===== ЧТЕНИЕ: доступно всем вошедшим =====
     public async Task<IActionResult> Index()
     {
-        ViewBag.Counts = await _db.Doctors
-            .GroupBy(d => d.SpecializationId)
-            .ToDictionaryAsync(g => g.Key, g => g.Count());
+        ViewBag.Counts = await _service.GetDoctorCountsAsync();
         return View(await _service.GetAllAsync());
     }
 
@@ -105,13 +94,15 @@ public class SpecializationsController : Controller
 
     private async Task<IActionResult> RemoveRange(long[] ids)
     {
-        var captured = new List<CreateSpecializationDto>();
-        foreach (var id in ids)
+        IReadOnlyList<CreateSpecializationDto> captured;
+        try
         {
-            var s = await _service.GetByIdAsync(id);
-            if (s == null) continue;
-            captured.Add(new CreateSpecializationDto { Name = s.Name, Description = s.Description });
-            await _service.DeleteAsync(id);
+            captured = await _service.DeleteAsync(ids);
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+            return RedirectToAction(nameof(Index));
         }
         if (captured.Count > 0)
         {

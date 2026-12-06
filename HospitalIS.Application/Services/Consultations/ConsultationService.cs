@@ -62,9 +62,7 @@ public class ConsultationService : IConsultationService
 
     public async Task<ConsultationDto?> GetByIdAsync(long id)
     {
-        var c = await _consultations.GetByIdAsync(id);
-        if (c == null) return null;
-        return (await Load(null, null)).First(x => x.Id == id);
+        return (await Load(null, null, id)).SingleOrDefault();
     }
 
     public async Task<IEnumerable<AppointmentDto>> GetFreeAppointmentsAsync(long? doctorId)
@@ -129,7 +127,7 @@ public class ConsultationService : IConsultationService
         };
         await _consultations.AddAsync(entity);
         await _consultations.SaveChangesAsync();
-        return (await Load(null, null)).First(x => x.Id == entity.Id);
+        return (await Load(null, null, entity.Id)).Single();
     }
 
     public async Task<ConsultationDto> UpdateAsync(long id, UpdateConsultationDto dto)
@@ -182,7 +180,7 @@ public class ConsultationService : IConsultationService
             });
         }
         await _consultations.SaveChangesAsync();
-        return (await Load(null, null)).First(x => x.Id == id);
+        return (await Load(null, null, id)).Single();
     }
 
     public async Task DeleteAsync(long id)
@@ -195,17 +193,23 @@ public class ConsultationService : IConsultationService
         await _consultations.SaveChangesAsync();
     }
 
-    private async Task<List<ConsultationDto>> Load(long? patientId, long? doctorId)
+    private async Task<List<ConsultationDto>> Load(long? patientId, long? doctorId, long? id = null)
     {
-        var patients = (await _patients.GetAllAsync()).ToDictionary(p => p.Id);
-        var doctors = (await _doctors.GetAllAsync()).ToDictionary(d => d.Id);
-        var diagnoses = (await _diagnoses.GetAllAsync()).ToDictionary(d => d.Id);
-        var records = (await _records.GetAllAsync()).ToDictionary(r => r.ConsultationId);
+        var list = (await _consultations.FindAsync(c =>
+            (id == null || c.Id == id) &&
+            (patientId == null || c.PatientId == patientId) &&
+            (doctorId == null || c.DoctorId == doctorId))).ToList();
+        if (list.Count == 0) return [];
 
-        var list = await _consultations.GetAllAsync();
+        var patientIds = list.Select(c => c.PatientId).Distinct().ToArray();
+        var doctorIds = list.Select(c => c.DoctorId).Distinct().ToArray();
+        var diagnosisIds = list.Select(c => c.DiagnosisId).Distinct().ToArray();
+        var consultationIds = list.Select(c => c.Id).ToArray();
+        var patients = (await _patients.FindAsync(p => patientIds.Contains(p.Id))).ToDictionary(p => p.Id);
+        var doctors = (await _doctors.FindAsync(d => doctorIds.Contains(d.Id))).ToDictionary(d => d.Id);
+        var diagnoses = (await _diagnoses.FindAsync(d => diagnosisIds.Contains(d.Id))).ToDictionary(d => d.Id);
+        var records = (await _records.FindAsync(r => consultationIds.Contains(r.ConsultationId))).ToDictionary(r => r.ConsultationId);
         return list
-            .Where(c => patientId == null || c.PatientId == patientId)
-            .Where(c => doctorId == null || c.DoctorId == doctorId)
             .OrderByDescending(c => c.StartDateTime)
             .Select(c =>
             {

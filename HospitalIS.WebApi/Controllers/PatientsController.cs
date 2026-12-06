@@ -1,25 +1,35 @@
 ﻿using HospitalIS.Application.DTOs.Patients;
 using HospitalIS.Application.Services.Patients;
+using HospitalIS.WebApi.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalIS.WebApi.Controllers;
 
+[Authorize(Roles = "Patient,Doctor,Administrator")]
 public class PatientsController : Controller
 {
     private readonly IPatientService _service;
     public PatientsController(IPatientService service) => _service = service;
 
+    [Authorize(Roles = "Doctor,Administrator")]
     public async Task<IActionResult> Index() => View(await _service.GetAllAsync());
+
+    [Authorize(Roles = "Patient")]
+    public IActionResult Profile() => RedirectToAction(nameof(Details), new { id = User.UserId() });
 
     public async Task<IActionResult> Details(long id)
     {
+        if (User.IsPatient() && id != User.UserId()) return Forbid();
         var p = await _service.GetByIdAsync(id);
         return p == null ? NotFound() : View(p);
     }
 
+    [Authorize(Roles = "Administrator")]
     public IActionResult Create() => View();
 
     [HttpPost]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Create(CreatePatientDto dto)
     {
         if (!ModelState.IsValid) return View(dto);
@@ -28,6 +38,7 @@ public class PatientsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Edit(long id)
     {
         var p = await _service.GetByIdAsync(id);
@@ -45,6 +56,7 @@ public class PatientsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Edit(long id, CreatePatientDto dto)
     {
         if (!ModelState.IsValid) return View(dto);
@@ -61,6 +73,7 @@ public class PatientsController : Controller
         }
     }
 
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteConfirm(long id)
     {
         var p = await _service.GetByIdAsync(id);
@@ -68,6 +81,7 @@ public class PatientsController : Controller
     }
 
     [HttpPost, ActionName("DeleteConfirm")]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteConfirmed(long id)
     {
         await _service.DeleteAsync(id);

@@ -11,5 +11,5 @@ public class CreateAppointmentDto
     public long DoctorId { get; set; }
 
     [Required(ErrorMessage = "Укажите дату и время приёма")]
-    public DateTime AppointmentDateTime { get; set; } = DateTime.Now.AddDays(1);
+    public DateTime AppointmentDateTime { get; set; }
 }

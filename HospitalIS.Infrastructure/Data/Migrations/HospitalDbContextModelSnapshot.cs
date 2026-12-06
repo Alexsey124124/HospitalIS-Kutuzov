@@ -40,9 +40,13 @@ namespace HospitalIS.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DoctorId");
+                    b.HasIndex("DoctorId", "AppointmentDateTime")
+                        .IsUnique()
+                        .HasFilter("Status <> 3");
 
-                    b.HasIndex("PatientId");
+                    b.HasIndex("PatientId", "AppointmentDateTime")
+                        .IsUnique()
+                        .HasFilter("Status <> 3");
 
                     b.ToTable("AppointmentRequests");
                 });
@@ -73,7 +77,8 @@ namespace HospitalIS.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppointmentRequestId");
+                    b.HasIndex("AppointmentRequestId")
+                        .IsUnique();
 
                     b.HasIndex("DiagnosisId");
 
@@ -107,6 +112,9 @@ namespace HospitalIS.Infrastructure.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MKBCode")
+                        .IsUnique();
 
                     b.ToTable("Diagnoses");
                 });
@@ -232,6 +240,9 @@ namespace HospitalIS.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Login")
+                        .IsUnique();
+
                     b.ToTable("Users", (string)null);
 
                     b.UseTptMappingStrategy();
@@ -304,8 +315,8 @@ namespace HospitalIS.Infrastructure.Data.Migrations
             modelBuilder.Entity("HospitalIS.Domain.Entities.Consultation", b =>
                 {
                     b.HasOne("HospitalIS.Domain.Entities.AppointmentRequest", "AppointmentRequest")
-                        .WithMany()
-                        .HasForeignKey("AppointmentRequestId")
+                        .WithOne()
+                        .HasForeignKey("HospitalIS.Domain.Entities.Consultation", "AppointmentRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -392,7 +403,7 @@ namespace HospitalIS.Infrastructure.Data.Migrations
                     b.HasOne("HospitalIS.Domain.Entities.Specialization", "Specialization")
                         .WithMany("Doctors")
                         .HasForeignKey("SpecializationId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Specialization");

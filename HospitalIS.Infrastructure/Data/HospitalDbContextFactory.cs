@@ -9,7 +9,7 @@ public class HospitalDbContextFactory : IDesignTimeDbContextFactory<HospitalDbCo
     {
         
         var optionsBuilder = new DbContextOptionsBuilder<HospitalDbContext>();
-        optionsBuilder.UseSqlite("Data Source=hospital.db");
+        optionsBuilder.UseSqlite("Data Source=hospital.db;Foreign Keys=True");
 
         return new HospitalDbContext(optionsBuilder.Options);
     }

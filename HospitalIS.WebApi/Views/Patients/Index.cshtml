@@ -4,7 +4,10 @@
 }
 
 <h2>Список пациентов</h2>
-<p><a href="/Patients/Create" class="btn btn-add">＋ Добавить пациента</a></p>
+@if (User.IsAdmin())
+{
+    <p><a href="/Patients/Create" class="btn btn-add">＋ Добавить пациента</a></p>
+}
 
 <div class="toolbar" data-table-tools data-target="#patientsTable">
     <input type="search" class="tool-search" placeholder="Поиск по фамилии, полису, телефону…" />
@@ -39,8 +42,11 @@ else
                     <td>@p.Phone</td>
                     <td>
                         <a href="/Patients/Details/@p.Id" class="btn btn-view btn-sm">👁</a>
-                        <a href="/Patients/Edit/@p.Id" class="btn btn-edit btn-sm">✏</a>
-                        <a href="/Patients/DeleteConfirm/@p.Id" class="btn btn-del btn-sm">🗑</a>
+                        @if (User.IsAdmin())
+                        {
+                            <a href="/Patients/Edit/@p.Id" class="btn btn-edit btn-sm">✏</a>
+                            <a href="/Patients/DeleteConfirm/@p.Id" class="btn btn-del btn-sm">🗑</a>
+                        }
                     </td>
                 </tr>
             }

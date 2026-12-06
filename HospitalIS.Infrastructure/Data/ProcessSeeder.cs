@@ -34,11 +34,12 @@ public static class ProcessSeeder
         
         if (!await context.Consultations.AnyAsync())
         {
-            var appointments = await context.AppointmentRequests.OrderBy(a => a.Id).Take(2).ToListAsync();
+            var appointments = await context.AppointmentRequests
+                .Where(a => a.Status == AppointmentStatus.Confirmed || a.Status == AppointmentStatus.Completed)
+                .OrderBy(a => a.Id).Take(2).ToListAsync();
             var diagnoses = await context.Diagnoses.OrderBy(d => d.Id).Take(2).ToListAsync();
             if (appointments.Count > 0 && diagnoses.Count > 0)
             {
-                var statuses = Enum.GetValues<ConsultationStatus>();
                 var treatments = new[]
                 {
                     "Назначена медикаментозная терапия, контрольный осмотр через 7 дней.",
@@ -47,20 +48,20 @@ public static class ProcessSeeder
                 for (var i = 0; i < appointments.Count; i++)
                 {
                     var a = appointments[i];
+                    var completed = a.Status == AppointmentStatus.Completed;
                     var consultation = new Consultation
                     {
                         AppointmentRequestId = a.Id,
                         PatientId = a.PatientId,
                         DoctorId = a.DoctorId,
-                        DiagnosisId = diagnoses[i % diagnoses.Count].Id,
+                        DiagnosisId = completed ? diagnoses[i % diagnoses.Count].Id : null,
                         StartDateTime = a.AppointmentDateTime,
-                        Status = statuses[i % statuses.Length]
+                        Status = completed ? ConsultationStatus.Completed : ConsultationStatus.Scheduled
                     };
                     context.Consultations.Add(consultation);
-                    await context.SaveChangesAsync();
-                    context.MedicalRecords.Add(new MedicalRecord
+                    if (completed) context.MedicalRecords.Add(new MedicalRecord
                     {
-                        ConsultationId = consultation.Id,
+                        Consultation = consultation,
                         TreatmentText = treatments[i % treatments.Length],
                         CreatedAt = a.AppointmentDateTime
                     });
@@ -70,7 +71,7 @@ public static class ProcessSeeder
                 if (!await context.DispensaryRecords.AnyAsync())
                 {
                     var first = await context.Consultations
-                        .Where(c => c.DiagnosisId != null)
+                        .Where(c => c.Status == ConsultationStatus.Completed && c.DiagnosisId != null)
                         .OrderBy(c => c.Id)
                         .FirstOrDefaultAsync();
                     if (first != null)

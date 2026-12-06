@@ -1,6 +1,8 @@
 ﻿using HospitalIS.Application.DTOs.Specializations;
 using HospitalIS.Domain.Entities;
 using HospitalIS.Infrastructure.Repositories;
+using HospitalIS.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace HospitalIS.Application.Services.Specializations;
 
@@ -10,13 +12,17 @@ public interface ISpecializationService
     Task<SpecializationDto?> GetByIdAsync(long id);
     Task<SpecializationDto> CreateAsync(CreateSpecializationDto dto);
     Task<SpecializationDto> UpdateAsync(long id, CreateSpecializationDto dto);
-    Task DeleteAsync(long id);
+    Task<IReadOnlyList<CreateSpecializationDto>> DeleteAsync(long[] ids);
+    Task<Dictionary<long, int>> GetDoctorCountsAsync();
 }
 
-public class SpecializationService : ISpecializationService
+public class SpecializationService(IRepository<Specialization> repository, HospitalDbContext db) : ISpecializationService
 {
-    private readonly IRepository<Specialization> _repository;
-    public SpecializationService(IRepository<Specialization> repository) => _repository = repository;
+    private readonly IRepository<Specialization> _repository = repository;
+
+    public Task<Dictionary<long, int>> GetDoctorCountsAsync() => db.Doctors
+        .GroupBy(d => d.SpecializationId)
+        .ToDictionaryAsync(g => g.Key, g => g.Count());
 
     private static SpecializationDto Map(Specialization s) => new() { Id = s.Id, Name = s.Name, Description = s.Description };
 
@@ -46,11 +52,27 @@ public class SpecializationService : ISpecializationService
         return Map(s);
     }
 
-    public async Task DeleteAsync(long id)
+    public async Task<IReadOnlyList<CreateSpecializationDto>> DeleteAsync(long[] ids)
     {
-        var s = await _repository.GetByIdAsync(id);
-        if (s == null) return;
-        await _repository.DeleteAsync(s);
-        await _repository.SaveChangesAsync();
+        if (await db.Doctors.AnyAsync(d => ids.Contains(d.SpecializationId)))
+            throw new InvalidOperationException("Сначала переведите врачей на другую специальность.");
+
+        var specializations = await _repository.FindAsync(s => ids.Contains(s.Id));
+        var captured = new List<CreateSpecializationDto>();
+        foreach (var s in specializations)
+        {
+            captured.Add(new CreateSpecializationDto { Name = s.Name, Description = s.Description });
+            await _repository.DeleteAsync(s);
+        }
+
+        try
+        {
+            await _repository.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            throw new InvalidOperationException("Не удалось удалить специальности. Обновите список и проверьте, назначены ли на них врачи.", ex);
+        }
+        return captured;
     }
 }

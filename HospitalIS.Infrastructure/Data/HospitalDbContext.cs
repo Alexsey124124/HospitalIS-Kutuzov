@@ -30,7 +30,8 @@ public class HospitalDbContext : DbContext
         modelBuilder.Entity<Doctor>()
             .HasOne(d => d.Specialization)
             .WithMany(s => s.Doctors)
-            .HasForeignKey(d => d.SpecializationId);
+            .HasForeignKey(d => d.SpecializationId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<AppointmentRequest>()
             .HasOne(a => a.Patient)

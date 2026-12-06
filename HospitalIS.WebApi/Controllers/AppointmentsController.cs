@@ -71,14 +71,19 @@ public class AppointmentsController : Controller
 
     [HttpPost]
     [Authorize(Roles = "Doctor,Administrator")]
-    public async Task<IActionResult> ChangeStatus(long id, int status)
+    public async Task<IActionResult> ChangeStatus(long id, int? status)
     {
         var a = await _service.GetByIdAsync(id);
         if (a == null) return NotFound();
         if (User.IsDoctor() && a.DoctorId != User.UserId()) return Forbid();
+        if (!ModelState.IsValid || !status.HasValue)
+        {
+            TempData["Error"] = "Выберите корректный статус записи.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         try
         {
-            await _service.UpdateStatusAsync(id, status);
+            await _service.UpdateStatusAsync(id, status.Value);
             TempData["Success"] = "Статус записи обновлён";
         }
         catch (Exception ex)
@@ -106,15 +111,11 @@ public class AppointmentsController : Controller
 
     [HttpGet]
     [Authorize(Roles = "Patient,Administrator")]
-    public async Task<IActionResult> Slots(long doctorId, DateTime date)
+    public async Task<IActionResult> Slots(long doctorId, DateTime date, long patientId)
     {
-        var slots = new List<string>();
-        if (date.Date < DateTime.Today || date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || await _doctors.GetByIdAsync(doctorId) == null) return Json(slots);
-        var booked = await _service.GetByDoctorAsync(doctorId);
-        for (var t = date.Date.AddHours(9); t < date.Date.AddHours(17); t = t.AddMinutes(30))
-            if (t > DateTime.Now && !booked.Any(a => a.Status != (int)AppointmentStatus.Cancelled && Math.Abs((a.AppointmentDateTime - t).TotalMinutes) < 30))
-                slots.Add(t.ToString("yyyy-MM-ddTHH:mm"));
-        return Json(slots);
+        if (!ModelState.IsValid) return BadRequest();
+        var slots = await _service.GetAvailableSlotsAsync(User.IsPatient() ? User.UserId() : patientId, doctorId, date);
+        return Json(slots.Select(slot => slot.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     private bool CanView(AppointmentDto a)

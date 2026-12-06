@@ -14,4 +14,17 @@
     <tr><th>Телефон</th><td>@Model.Phone</td></tr>
     <tr><th>Email</th><td>@Model.Email</td></tr>
 </table>
-<p><a href="/Patients/Edit/@Model.Id" class="btn btn-edit">✏ Редактировать</a><a href="/Patients" class="btn btn-ghost">← Назад</a></p>
+<p>
+    @if (User.IsAdmin())
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-edit">✏ Редактировать</a>
+    }
+    @if (User.IsPatient())
+    {
+        <a asp-controller="Home" asp-action="Index" class="btn btn-ghost">← На главную</a>
+    }
+    else
+    {
+        <a asp-action="Index" class="btn btn-ghost">← К списку пациентов</a>
+    }
+</p>

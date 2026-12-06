@@ -12,6 +12,7 @@ public interface IAppointmentService
     Task<IEnumerable<AppointmentDto>> GetAllAsync();
     Task<AppointmentDto?> GetByIdAsync(long id);
     Task<AppointmentDto> CreateAsync(CreateAppointmentDto dto);
+    Task<IReadOnlyList<DateTime>> GetAvailableSlotsAsync(long patientId, long doctorId, DateTime date);
     Task UpdateStatusAsync(long id, int status);
     Task DeleteAsync(long id);
     Task<IEnumerable<AppointmentDto>> GetByPatientAsync(long patientId);
@@ -64,11 +65,9 @@ public class AppointmentService : IAppointmentService
 
         if (!doctor.IsActive) throw new Exception("Врач не принимает пациентов");
         var time = dto.AppointmentDateTime;
-        if (time.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || time.Hour < 9 || time.Hour >= 17 || time.Minute % 30 != 0 || time.Second != 0)
+        if (!IsWorkday(time) || time.Hour < 9 || time.Hour >= 17 || time.TimeOfDay.Ticks % SlotDuration.Ticks != 0)
             throw new Exception("Выберите рабочий день и время с 09:00 до 16:30 с шагом 30 минут");
-        var from = time.AddMinutes(-30);
-        var to = time.AddMinutes(30);
-        if ((await _appointments.FindAsync(a => (a.DoctorId == dto.DoctorId || a.PatientId == dto.PatientId) && a.Status != AppointmentStatus.Cancelled && a.AppointmentDateTime > from && a.AppointmentDateTime < to)).Any())
+        if ((await FindConflictsAsync(dto.PatientId, dto.DoctorId, time - SlotDuration, time + SlotDuration)).Any())
             throw new Exception("Это время уже занято");
         var firstStatus = AppointmentStatus.New;
         var entity = new AppointmentEntity
@@ -95,6 +94,32 @@ public class AppointmentService : IAppointmentService
             CreatedAt = entity.CreatedAt
         };
     }
+
+    private static readonly TimeSpan SlotDuration = TimeSpan.FromMinutes(30);
+
+    public async Task<IReadOnlyList<DateTime>> GetAvailableSlotsAsync(long patientId, long doctorId, DateTime date)
+    {
+        var now = DateTime.Now;
+        var day = date.Date;
+        if (day < now.Date || !IsWorkday(day) || await _patients.GetByIdAsync(patientId) == null ||
+            await _doctors.GetByIdAsync(doctorId) is not { IsActive: true })
+            return [];
+
+        var start = day.AddHours(9);
+        var end = day.AddHours(17);
+        var booked = await FindConflictsAsync(patientId, doctorId, start - SlotDuration, end);
+        var slots = new List<DateTime>();
+        for (var slot = start; slot < end; slot += SlotDuration)
+            if (slot > now && !booked.Any(a => (a.AppointmentDateTime - slot).Duration() < SlotDuration))
+                slots.Add(slot);
+        return slots;
+    }
+
+    private static bool IsWorkday(DateTime date) => date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+
+    private Task<IEnumerable<AppointmentEntity>> FindConflictsAsync(long patientId, long doctorId, DateTime from, DateTime to)
+        => _appointments.FindAsync(a => (a.DoctorId == doctorId || a.PatientId == patientId) &&
+            a.Status != AppointmentStatus.Cancelled && a.AppointmentDateTime > from && a.AppointmentDateTime < to);
 
     public async Task UpdateStatusAsync(long id, int status)
     {
